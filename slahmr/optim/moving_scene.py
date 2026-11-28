@@ -603,22 +603,22 @@ class MovingSceneModel(BaseSceneModel):
         if is_sampling:
             out_dict["z"] = pred_dict["z"]
 
-        cam_dict = {
+        world_dict = {
             "trans": out_dict["trans"],
             "root_orient": out_dict["root_orient"],
             "pose_body": out_dict["pose_body"],
             "betas": out_dict["betas"],
         }
 
-        # also must return trans and root orient in camera frame
-        cam_dict["trans"], cam_dict["root_orient"] = self.apply_world2prior(
+        # transform trans and root_orient back to the world coordinate frame
+        world_dict["trans"], world_dict["root_orient"] = self.apply_world2prior(
             out_dict["trans"],
             out_dict["root_orient"],
             out_dict["pose_body"],
             out_dict["betas"],
             inverse=True,
         )
-        return out_dict, cam_dict
+        return out_dict, world_dict
 
     def synchronize_preds(self, pred_dict, seg_len):
         """
