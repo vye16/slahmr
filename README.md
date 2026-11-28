@@ -109,6 +109,12 @@ Each output npz file will contain the SMPL parameters for all optimized people, 
 The `motion_chunks` output will contain additional predictions from the motion prior.
 Please see `run_vis.py` for how to extract the people meshes from the output parameters.
 
+### Coordinate frames
+* **Camera frame**: OpenCV convention (`+X` right, `+Y` down, `+Z` forward). `CameraData` (`slahmr/data/dataset.py`) loads world-to-camera extrinsics `cam_R, cam_t` from `cameras.npz` (`p_cam = cam_R @ p_world + cam_t`).
+* **World frame**: Shared global 3D scene frame used to optimize `trans`, `root_orient`, and `floor_plane` (`slahmr/optim/base_scene.py`, `slahmr/optim/moving_scene.py`). `DEFAULT_GROUND = [0, -1, 0, -0.5]` and `parse_floor_plane` (`slahmr/geometry/plane.py`) assume `-Y` points up (`floor_normal[..., 1] <= 0`). `CameraData.cam2world()` computes camera-to-world poses (`R_c2w = cam_R.T`, `t_c2w = -R_c2w @ cam_t`), and `save_camera_json` (`slahmr/optim/output.py`) multiplies by `diag(1, -1, -1)` to export `cameras.json` in y-up coordinates.
+* **Human (canonical prior) frame**: Z-up local frame (`+X` right, `+Y` forward, `+Z` up) expected by the HuMoR motion prior. `compute_world2prior` (`slahmr/optim/helpers.py`) constructs this frame per track from the floor normal (`+Z` up) and the first-frame body `-X` axis projected onto the floor (`+X` right), placing `(X, Y)` at the origin while preserving height above the floor. `apply_world2prior` (`slahmr/optim/moving_scene.py`) converts `trans` and `root_orient` between the world frame and the canonical prior frame.
+* **Rendering views**: `pyrender` (`slahmr/vis/viewer.py`) uses OpenGL coordinates (`+X` right, `+Y` up, `+Z` back). `transform_pyrender` (`slahmr/vis/tools.py`) conjugates camera-to-world poses with `diag(1, -1, -1, 1)`, while `build_scene_dict` and `build_pyrender_scene` (`slahmr/vis/output.py`) define `src_cam` (source camera), `front` (third-person view pitched down and offset behind and above `src_cam`), and static `above` and `side` lookat views.
+
 
 ## Fitting to specific datasets:
 We provide configurations for dataset formats in `slahmr/confs/data`:
