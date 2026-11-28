@@ -109,6 +109,29 @@ Each output npz file will contain the SMPL parameters for all optimized people, 
 The `motion_chunks` output will contain additional predictions from the motion prior.
 Please see `run_vis.py` for how to extract the people meshes from the output parameters.
 
+### Output files and conventions
+Each run writes to `${log_root}/${data.type}-${data.split}/${exp_name}/${data.name}` (configured in `slahmr/confs/config.yaml`):
+* `opt_log.txt`: optimization text log.
+* `track_info.json`: JSON containing `tracks` (mapping each track ID to its batch `index` and per-frame boolean `vis_mask`) and `meta` (`seq_interval` and `data_interval`).
+* `cameras.json`: initial camera-to-world extrinsics (`rotation` `(N, 9)`, `translation` `(N, 3)`) saved in y-up coordinates and `intrinsics` `(N, 4)` (`fx, fy, cx, cy`).
+* `phalp/` and `init/`: initial single-frame PHALP inputs (`<seq>_000000_phalp_world_results.npz`) and pre-optimization initialized parameters (`<seq>_000000_init_world_results.npz`).
+* `root_fit/`, `smpl_fit/`, `smooth_fit/`, `motion_chunks/`: per-stage results (`<seq>_<iter>_world_results.npz`, plus `<seq>_<iter>_prior_results.npz` in `motion_chunks`), camera snapshots (`<seq>_cameras_<iter>.json`), loss plots (`*.png`), and rendered `.mp4` videos.
+
+Each `<seq>_<iter>_world_results.npz` file stores predictions for `B` tracks over `T` frames:
+* `trans` `(B, T, 3)`: root translation in the world frame.
+* `root_orient` `(B, T, 3)`: root orientation in axis-angle format.
+* `pose_body` `(B, T, 63)`: 21 SMPL-H body joint rotations in axis-angle format.
+* `betas` `(B, 16)`: SMPL-H body shape parameters.
+* `latent_pose`: VPoser latent pose codes of shape `(B, T, 32)` in per-frame stages (`init`, `root_fit`, `smpl_fit`, `smooth_fit`) and `(B, 1, 32)` for the initial state in `motion_chunks`.
+* `cam_R` `(B, T, 3, 3)` and `cam_t` `(B, T, 3)`: world-to-camera rotation and translation.
+* `intrins` `(4,)`: camera intrinsics `(fx, fy, cx, cy)`.
+* `world_scale` `(1, 1)`: optimized camera translation scale factor (when `opt_scale=True`).
+* Additional `motion_chunks` fields: `floor_plane`, `floor_idcs`, `latent_motion`, `trans_vel`, `root_orient_vel`, `joints_vel`, and `track_mask` (when `async_tracks=True`). The matching `*_prior_results.npz` stores the motion-prior rollout in the canonical prior frame (`trans`, `root_orient`, `pose_body`, `joints`, `betas`, `contacts`, `contacts_conf`, and `track_mask` when `async_tracks=True`).
+
+Conventions:
+* **Body model**: SMPL-H (`smplh`), parameterized with axis-angle rotations and 16 shape coefficients.
+* **2D keypoints**: 25-joint OpenPose `coco25` layout (`OP_NUM_JOINTS = 25` in `slahmr/body_model/specs.py`). ViTPose 17-joint COCO detections are mapped into `coco25` indices `[0, 16, 15, 18, 17, 5, 2, 6, 3, 7, 4, 12, 9, 13, 10, 14, 11]` in `slahmr/preproc/track.py`, and `smpl_to_openpose` maps SMPL-H joints to `coco25` for reprojection.
+
 
 ## Fitting to specific datasets:
 We provide configurations for dataset formats in `slahmr/confs/data`:
