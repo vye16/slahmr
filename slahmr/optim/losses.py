@@ -217,10 +217,10 @@ class MotionLoss(SMPLLoss):
         """
         For fitting full shape and pose of SMPL with motion prior.
 
-        pred_data is data pertinent to the canonical prior coordinate frame
-        cam_pred_data is for the camera coordinate frame
-
-        loss rather than standard normal if given.
+        pred_data holds predictions in the canonical prior coordinate frame.
+        cam_pred_data holds predictions in the world coordinate frame (passed as
+        world_preds by MotionOptimizer; the parameter name is kept for signature
+        compatibility with the upstream HuMoR loss).
         """
         cam_pred_data["latent_pose"] = pred_data["latent_pose"]
         loss, stats_dict = super().forward(
