@@ -114,7 +114,7 @@ Please see `run_vis.py` for how to extract the people meshes from the output par
 We provide configurations for dataset formats in `slahmr/confs/data`:
 1. Posetrack in `slahmr/confs/data/posetrack.yaml`
 2. Egobody in `slahmr/confs/data/egobody.yaml`
-3. 3DPW in `slahmr/confs/data/3dpw.yaml`
+3. 3DPW in `slahmr/confs/data/3dpw.yaml` (PHALP predicted tracks in `slahmr/track_preds`) and `slahmr/confs/data/3dpw_gt.yaml` (ground-truth person tracks in `slahmr/track_gt`, corresponding to `3DPW*` in Table 2 of the paper)
 4. Custom video in `slahmr/confs/data/video.yaml`
 
 **Please make sure to update all paths to data in the config files.**
@@ -157,6 +157,11 @@ Then, run
 python run_eval.py -d <DSET_TYPE> -i <RES_ROOT> -f <JOB_FILE>
 ```
 where `<JOB_FILE>` is the same job file used to launch all optimization runs.
+
+For 3DPW, `launch.py` uses whichever data configuration you pass via `-s data=<CONFIG>`: pass `data=3dpw` to optimize using PHALP predicted tracks (`slahmr/track_preds`), or `data=3dpw_gt` to optimize using ground-truth person tracks (`slahmr/track_gt`, matching `3DPW*`). For example:
+```
+python launch.py --gpus 0 1 -f job_specs/3dpw_test_split.txt --opt -s "data=3dpw_gt exp_name=3dpw_gt"
+```
 
 
 ## BibTeX
